@@ -1,36 +1,43 @@
 
 /*
  * WifiManager.h
- * Funciones para administrar WiFi (STA/AP) y NAT.
+ * Administración de conectividad WiFi.
+ *
+ * Gestiona el Access Point, la conexión al router,
+ * los eventos WiFi y la supervisión de red.
  */
 
 #pragma once
 
 #include <Arduino.h>
+#include <WiFi.h>
 
 // Resultados posibles al solicitar una conexión WiFi.
-enum class ConnectResult {
-  Started,          // Credenciales guardadas y conexión iniciada.
-  EmptySsid,        // El nombre de la red está vacío.
-  InvalidPassword,  // Debe estar vacía (red abierta) o medir entre 8 y 63 caracteres.
-  SaveFailed        // No se pudieron guardar las credenciales.
+enum class WifiConnectResult {
+  Started,
+  EmptySsid,
+  InvalidPassword,
+  SaveFailed
 };
 
-// Devuelve true si el ESP32 está conectado al router principal.
-bool isStationConnected();
+// ---------------------------------------------------------------------
+// Conectividad WiFi
+// ---------------------------------------------------------------------
 
-// Devuelve true si NAT se habilitó correctamente.
-bool isNatEnabled();
-
-// Desconecta el router y elimina las credenciales almacenadas.
-void disconnectWiFi();
-
-// Guarda las credenciales e inicia la conexión al router. La conexión
-// continúa en segundo plano: el resultado se consulta con isStationConnected().
-ConnectResult connectToWiFi(const String& ssid, const String& password);
-
-// Configura e inicia el Access Point y la conexión al router principal. Debe llamarse desde setup().
+// Inicializa el Access Point y la conexión STA.
 void initWifiManager();
 
-// Supervisa periódicamente el estado de la red WiFi. Debe llamarse desde loop().
+// Supervisa periódicamente el estado de WiFi y NAT.
 void monitorWifi();
+
+// Devuelve true si el ESP32 está conectado al router.
+bool isStationConnected();
+
+// Guarda las credenciales e inicia la conexión.
+WifiConnectResult connectToWiFi(
+  const String& ssid,
+  const String& password
+);
+
+// Desconecta el router y elimina las credenciales.
+void disconnectWiFi();

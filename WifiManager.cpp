@@ -1,23 +1,25 @@
 
 /*
  * WifiManager.cpp
- * Implementación de la conectividad WiFi y NAT.
+ * Administración de conectividad WiFi.
+ *
+ * Gestiona el Access Point, la conexión al router,
+ * los eventos WiFi y la supervisión de red.
  */
 
 #include "Config.h"
 #include "WifiConfig.h"
 #include "WifiManager.h"
+#include "WifiNAT.h"
 
-#include <WiFi.h>
-#include <esp_netif.h>
-#include <esp_err.h>
-
-// Elementos privados de este archivo.
 namespace {
 
-  // Estado de NAT y control del intervalo de supervisión.
-  bool natEnabled = false;
+  // Control del intervalo de supervisión.
   unsigned long lastStatusCheck = 0;
+
+  // ---------------------------------------------------------------------
+  // Eventos WiFi
+  // ---------------------------------------------------------------------
 
   // Imprime un separador seguido del título de un evento.
   void logEvent(const char* title) {
@@ -31,48 +33,48 @@ namespace {
       if (i) Serial.print(":");
       Serial.printf("%02X", mac[i]);
     }
+
     Serial.println();
   }
 
-  // Obtiene la interfaz de red del Access Point.
-  esp_netif_t* getAPInterface() {
-    return esp_netif_get_handle_from_ifkey("WIFI_AP_DEF");
-  }
-
-  // Muestra errores devueltos por ESP-IDF.
-  void logEspError(const char* message, esp_err_t error) {
-    Serial.print(message);
-    Serial.println(esp_err_to_name(error));
-  }
-
-  // Muestra en el monitor serie los eventos del AP y de la conexión al router.
+  // Muestra en el monitor serie los eventos del AP
+  // y de la conexión al router.
   void handleWiFiEvent(WiFiEvent_t event, WiFiEventInfo_t info) {
     switch (event) {
 
+      // Se conecta un nuevo dispositivo al Access Point.
       case ARDUINO_EVENT_WIFI_AP_STACONNECTED:
         logEvent("[WIFI] Nuevo dispositivo conectado");
 
         Serial.print("MAC: ");
         printMac(info.wifi_ap_staconnected.mac);
 
-        Serial.printf("Total conectados: %d\n", WiFi.softAPgetStationNum());
+        Serial.printf("Total conectados: %d\n",
+                      WiFi.softAPgetStationNum());
         break;
 
+      // Se desconecta un dispositivo del Access Point.
       case ARDUINO_EVENT_WIFI_AP_STADISCONNECTED:
         logEvent("[WIFI] Dispositivo desconectado");
 
-        Serial.printf("Total conectados: %d\n", WiFi.softAPgetStationNum());
+        Serial.printf("Total conectados: %d\n",
+                      WiFi.softAPgetStationNum());
         break;
 
+      // El ESP32 obtiene una dirección IP del router.
       case ARDUINO_EVENT_WIFI_STA_GOT_IP:
         logEvent("[STA] CONECTADO");
 
         Serial.print("IP: ");
         Serial.println(WiFi.localIP());
+
         Serial.printf("Canal: %d\n", WiFi.channel());
-        Serial.printf("NAT: %s\n", natEnabled ? "ACTIVO" : "INACTIVO");
+
+        Serial.printf("NAT: %s\n",
+                      isNatEnabled() ? "ACTIVO" : "INACTIVO");
         break;
 
+      // Se pierde la conexión con el router.
       case ARDUINO_EVENT_WIFI_STA_DISCONNECTED:
         logEvent("[STA] Desconectado del router.");
         break;
@@ -97,86 +99,28 @@ namespace {
     WiFi.begin(ssid.c_str(), password.c_str());
   }
 
-  // Habilita NAT para compartir la conexión del router con los clientes AP.
-  void enableNAT() {
-    // Evita habilitar NAT más de una vez o sin conexión STA.
-    if (natEnabled || !isStationConnected()) return;
-
-    // Obtiene las interfaces de red creadas por el framework WiFi.
-    esp_netif_t* apNetif = getAPInterface();
-    esp_netif_t* staNetif =
-      esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
-
-    if (!apNetif || !staNetif) {
-      Serial.println("ERROR NAT: No se encontraron las interfaces AP/STA.");
-      return;
-    }
-
-    // Define la interfaz STA como ruta de salida predeterminada.
-    esp_err_t result = esp_netif_set_default_netif(staNetif);
-
-    if (result != ESP_OK) {
-      logEspError("Error configurando la ruta de salida: ", result);
-      return;
-    }
-
-    // Activa NAPT en la interfaz AP para permitir compartir la conexión.
-    result = esp_netif_napt_enable(apNetif);
-
-    if (result != ESP_OK) {
-      logEspError("Error activando NAT: ", result);
-      return;
-    }
-
-    natEnabled = true;
-    Serial.println("[NAT] ACTIVADO CORRECTAMENTE");
-  }
-
-  // Desactiva NAT para detener el uso compartido de Internet.
-  void disableNAT() {
-    // Evita desactivar NAT si ya está inactivo.
-    if (!natEnabled) return;
-
-    // Obtiene la interfaz de red del Access Point.
-    esp_netif_t* apNetif = getAPInterface();
-
-    if (!apNetif) {
-      Serial.println("ERROR NAT: No se encontró la interfaz AP.");
-      return;
-    }
-
-    // Desactiva NAPT.
-    const esp_err_t result = esp_netif_napt_disable(apNetif);
-
-    if (result != ESP_OK) {
-      logEspError("Error desactivando NAT: ", result);
-      return;
-    }
-
-    natEnabled = false;
-    Serial.println("[NAT] DESACTIVADO");
-  }
-
 }
+
+// ---------------------------------------------------------------------
+// Conectividad WiFi
+// ---------------------------------------------------------------------
 
 // Devuelve true si el ESP32 está conectado al router principal.
 bool isStationConnected() {
   return WiFi.status() == WL_CONNECTED;
 }
 
-// Devuelve true si NAT se habilitó correctamente.
-bool isNatEnabled() {
-  return natEnabled;
-}
-
 // Guarda las credenciales e inicia la conexión al router.
-ConnectResult connectToWiFi(const String& ssid, const String& password) {
-  if (ssid.isEmpty()) return ConnectResult::EmptySsid;
-  if (!isValidPassword(password)) return ConnectResult::InvalidPassword;
+WifiConnectResult connectToWiFi(
+  const String& ssid,
+  const String& password
+) {
+  if (ssid.isEmpty()) return WifiConnectResult::EmptySsid;
+  if (!isValidPassword(password)) return WifiConnectResult::InvalidPassword;
 
   // Guarda las credenciales antes de iniciar la conexión.
   if (!saveWiFiCredentials(ssid, password)) {
-    return ConnectResult::SaveFailed;
+    return WifiConnectResult::SaveFailed;
   }
 
   // Habilita la reconexión automática si se pierde el enlace.
@@ -185,9 +129,10 @@ ConnectResult connectToWiFi(const String& ssid, const String& password) {
   WiFi.disconnect(false, false);
   WiFi.begin(ssid.c_str(), password.c_str());
 
-  Serial.printf("[WIFI] Nueva conexión solicitada: SSID: %s\n", ssid.c_str());
+  Serial.printf("[WIFI] Nueva conexión solicitada: SSID: %s\n",
+                ssid.c_str());
 
-  return ConnectResult::Started;
+  return WifiConnectResult::Started;
 }
 
 // Desconecta el router y elimina las credenciales almacenadas.
@@ -195,13 +140,12 @@ void disconnectWiFi() {
   Serial.println("[WIFI] Desconectando router...");
 
   // Desactiva NAT antes de desconectar.
-  disableNAT();
+  disableWifiNAT();
 
   // Deshabilita la reconexión automática.
   WiFi.setAutoReconnect(false);
 
-  // Desconecta STA sin apagar el Access Point ni borrar
-  // las credenciales internas de WiFi antes de nuestra limpieza.
+  // Desconecta STA sin apagar el Access Point.
   WiFi.disconnect(false, false);
 
   // Elimina las credenciales almacenadas en NVS.
@@ -212,10 +156,15 @@ void disconnectWiFi() {
 
 // Configura e inicia el Access Point y la conexión STA.
 void initWifiManager() {
+
   // Registra el controlador de eventos WiFi.
   WiFi.onEvent(handleWiFiEvent);
 
-  // Permite que el ESP32 trabaje como cliente WiFi y como Access Point.
+  // Configura el modo:
+  // WIFI_OFF    : Desactiva completamente el módulo WiFi.
+  // WIFI_STA    : Conecta el ESP32 a una red WiFi existente.
+  // WIFI_AP     : Crea una red WiFi para conectar otros dispositivos.
+  // WIFI_AP_STA : Crea una red propia y se conecta a otra red simultáneamente.
   if (!WiFi.mode(WIFI_AP_STA)) {
     Serial.println("ERROR: No se pudo iniciar el modo WiFi.");
     return;
@@ -250,6 +199,7 @@ void initWifiManager() {
 
 // Supervisa periódicamente el estado de la red WiFi y NAT.
 void monitorWifi() {
+
   // Controla el intervalo de comprobación.
   const unsigned long now = millis();
 
@@ -258,8 +208,8 @@ void monitorWifi() {
 
   // Habilita NAT al conectar y lo desactiva al perder la conexión.
   if (isStationConnected()) {
-    enableNAT();
+    enableWifiNAT();
   } else {
-    disableNAT();
+    disableWifiNAT();
   }
 }

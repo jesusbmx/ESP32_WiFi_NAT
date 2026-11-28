@@ -15,12 +15,15 @@
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
-#include <WiFi.h>
 #include <WebServer.h>
 
 #include "Config.h"
 #include "WifiConfig.h"
+
 #include "WifiManager.h"
+#include "WifiNAT.h"
+#include "WifiScan.h"
+
 #include "HttpServer.h"
 #include "WebPage.h"
 
@@ -156,47 +159,51 @@ namespace {
 
     sendJson(200, doc);
   }
-
+  
   // GET /api/wifi/scan[?start=1]
   void handleWiFiScan() {
-    const int scanResult = WiFi.scanComplete();
 
-    // El escaneo todavía está en proceso.
-    if (scanResult == WIFI_SCAN_RUNNING) {
-      sendStatus("scanning");
+    const WifiScanStatus status = getWifiScanStatus();
+
+    // Inicia un nuevo escaneo.
+    if (server.hasArg("start")) {
+      if (status == WifiScanStatus::RUNNING || startWifiScan()) {
+        sendStatus("scanning");
+      } else {
+        sendError(500, "No se pudo iniciar el escaneo WiFi.");
+      }
       return;
     }
 
-    // Con ?start=1 se descartan los resultados anteriores y se inicia un
-    // escaneo nuevo, para no mostrar redes de una visita previa.
-    // También se inicia uno cuando no existe ningún escaneo activo.
-    if (server.hasArg("start") || scanResult == WIFI_SCAN_FAILED) {
-      WiFi.scanDelete();
-      WiFi.scanNetworks(true, false);
-
-      sendStatus("scanning");
+    // Comprueba el estado del escaneo.
+    if (status != WifiScanStatus::COMPLETE) {
+      if (status == WifiScanStatus::FAILED) {
+        sendError(500, "El escaneo WiFi ha fallado.");
+      } else {
+        sendStatus(status == WifiScanStatus::RUNNING ? "scanning" : "idle");
+      }
       return;
     }
 
-    // Escaneo terminado: construir la respuesta con las redes encontradas.
+    // Construye la respuesta con las redes encontradas.
     JsonDocument doc;
-
     doc["status"] = "completed";
 
     JsonArray networks = doc["networks"].to<JsonArray>();
 
-    for (int i = 0; i < scanResult; i++) {
+    for (int i = 0, count = getWifiScanNetworkCount(); i < count; i++) {
+      WifiScanNetwork result;
+      if (!getWifiScanNetwork(i, result)) continue;
+
       JsonObject network = networks.add<JsonObject>();
-      network["ssid"] = WiFi.SSID(i);
-      network["rssi"] = WiFi.RSSI(i);
-      network["channel"] = WiFi.channel(i);
-      network["encryption"] = (int)WiFi.encryptionType(i);
+      network["ssid"] = result.ssid;
+      network["rssi"] = result.rssi;
+      network["channel"] = result.channel;
+      network["encryption"] = (int)result.encryption;
     }
 
     sendJson(200, doc);
-
-    // Liberar memoria del escaneo.
-    WiFi.scanDelete();
+    clearWifiScanResults();  // Libera memoria de resultados antiguos.
   }
 
   // POST /api/wifi/connect
@@ -217,19 +224,19 @@ namespace {
     const String password = doc["password"] | "";
 
     switch (connectToWiFi(ssid, password)) {
-      case ConnectResult::Started:
+      case WifiConnectResult::Started:
         sendStatus("connecting");
         break;
 
-      case ConnectResult::EmptySsid:
+      case WifiConnectResult::EmptySsid:
         sendError(400, "SSID requerido.");
         break;
 
-      case ConnectResult::InvalidPassword:
+      case WifiConnectResult::InvalidPassword:
         sendError(400, "Contraseña inválida.");
         break;
 
-      case ConnectResult::SaveFailed:
+      case WifiConnectResult::SaveFailed:
         sendError(500, "No se pudieron guardar las credenciales.");
         break;
     }
