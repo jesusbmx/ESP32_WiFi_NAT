@@ -201,7 +201,7 @@ namespace HttpServer {
     }
 
     sendJson(200, doc);
-    WifiScan::clearWifiScanResults();  // Libera memoria de resultados antiguos.
+    WifiScan::clearScan();  // Libera memoria de resultados antiguos.
   }
 
   // POST /api/wifi/connect

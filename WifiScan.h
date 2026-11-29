@@ -120,7 +120,7 @@ namespace WifiScan {
   }
 
   // Elimina los resultados del último escaneo.
-  inline void clearWifiScanResults() {
+  inline void clearScan() {
 
     WiFi.scanDelete();
 
