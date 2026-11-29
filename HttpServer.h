@@ -25,14 +25,14 @@
 
 namespace HttpServer {
 
-  inline WebServer server(80);
+  WebServer server(80);
 
   // ---------------------------------------------------------------------
   // Respuestas
   // ---------------------------------------------------------------------
 
   // Envía un documento JSON.
-  inline void sendJson(int code, const JsonDocument& doc) {
+  void sendJson(int code, const JsonDocument& doc) {
     String json;
     json.reserve(measureJson(doc));
     serializeJson(doc, json);
@@ -40,7 +40,7 @@ namespace HttpServer {
   }
 
   // Envía {"status":"..."} con código 200.
-  inline void sendStatus(const char* status) {
+  void sendStatus(const char* status) {
     JsonDocument doc;
     doc["status"] = status;
 
@@ -48,7 +48,7 @@ namespace HttpServer {
   }
 
   // Envía {"error":"..."} con el código HTTP indicado.
-  inline void sendError(int code, const char* message) {
+  void sendError(int code, const char* message) {
     JsonDocument doc;
     doc["error"] = message;
 
@@ -58,7 +58,7 @@ namespace HttpServer {
   // Envía una página HTML: cabecera común + contenido propio de la página.
   // Se usa transferencia por bloques para enviar ambos desde flash sin
   // copiarlos a RAM.
-  inline void sendPage(const char* page) {
+  void sendPage(const char* page) {
     server.sendHeader("Cache-Control", "no-cache");
     server.setContentLength(CONTENT_LENGTH_UNKNOWN);
     server.send(200, "text/html; charset=utf-8", "");
@@ -72,7 +72,7 @@ namespace HttpServer {
   // ---------------------------------------------------------------------
 
   // Convierte millis() en tiempo de actividad legible.
-  inline String getUptime() {
+  String getUptime() {
     const unsigned long total = millis() / 1000;
 
     const unsigned long days    = total / 86400;
@@ -99,17 +99,17 @@ namespace HttpServer {
   // ---------------------------------------------------------------------
 
   // GET /
-  inline void handleRoot() {
+  void handleRoot() {
     sendPage(INDEX_PAGE);
   }
 
   // GET /wifi
-  inline void handleWiFiPage() {
+  void handleWiFiPage() {
     sendPage(WIFI_PAGE);
   }
 
   // Rutas inexistentes.
-  inline void handleNotFound() {
+  void handleNotFound() {
     server.send(404, "text/plain; charset=utf-8",
                 "404 - Recurso no encontrado");
   }
@@ -119,7 +119,7 @@ namespace HttpServer {
   // ---------------------------------------------------------------------
 
   // GET /api/status
-  inline void handleStatus() {
+  void handleStatus() {
     const bool connected = WifiManager::isConnected();
 
     JsonDocument doc;
@@ -157,7 +157,7 @@ namespace HttpServer {
   }
   
   // GET /api/wifi/scan[?start=1]
-  inline void handleWiFiScan() {
+  void handleWiFiScan() {
 
     const WifiScanStatus status = WifiScan::getStatus();
 
@@ -203,7 +203,7 @@ namespace HttpServer {
   }
 
   // POST /api/wifi/connect
-  inline void handleWiFiConnect() {
+  void handleWiFiConnect() {
     if (!server.hasArg("plain")) {
       sendError(400, "Falta el cuerpo JSON.");
       return;
@@ -239,7 +239,7 @@ namespace HttpServer {
   }
 
   // POST /api/wifi/disconnect
-  inline void handleWiFiDisconnect() {
+  void handleWiFiDisconnect() {
     // Desconecta el router y elimina las credenciales.
     WifiManager::disconnect();
 
@@ -249,7 +249,7 @@ namespace HttpServer {
   }
 
   // Inicializa el servidor HTTP.
-  inline void start() {
+  void start() {
     server.on("/", HTTP_GET, handleRoot);
     server.on("/wifi", HTTP_GET, handleWiFiPage);
     server.on("/api/status", HTTP_GET, handleStatus);
@@ -265,7 +265,7 @@ namespace HttpServer {
   }
 
   // Procesa solicitudes HTTP.
-  inline void handleClient() {
+  void handleClient() {
     server.handleClient();
   }
 

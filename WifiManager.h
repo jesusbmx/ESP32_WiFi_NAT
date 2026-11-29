@@ -25,20 +25,20 @@ enum class WifiConnectResult {
 namespace WifiManager {
 
   // Control del intervalo de supervisión.
-  inline unsigned long lastStatusCheck = 0;
+  unsigned long lastStatusCheck = 0;
 
   // ---------------------------------------------------------------------
   // Eventos WiFi
   // ---------------------------------------------------------------------
 
   // Imprime un separador seguido del título de un evento.
-  inline void logEvent(const char* title) {
+  void logEvent(const char* title) {
     Serial.println("--------------------------------");
     Serial.println(title);
   }
 
   // Imprime una dirección MAC con el formato AA:BB:CC:DD:EE:FF.
-  inline void printMac(const uint8_t* mac) {
+  void printMac(const uint8_t* mac) {
     for (int i = 0; i < 6; i++) {
       if (i) Serial.print(":");
       Serial.printf("%02X", mac[i]);
@@ -49,7 +49,7 @@ namespace WifiManager {
 
   // Muestra en el monitor serie los eventos del AP
   // y de la conexión al router.
-  inline void handleWiFiEvent(WiFiEvent_t event, WiFiEventInfo_t info) {
+  void handleWiFiEvent(WiFiEvent_t event, WiFiEventInfo_t info) {
     switch (event) {
 
       // Se conecta un nuevo dispositivo al Access Point.
@@ -95,7 +95,7 @@ namespace WifiManager {
   }
 
   // Intenta conectar a una red WiFi usando las credenciales guardadas.
-  inline void connectStored() {
+  void connectStored() {
     String ssid, password;
 
     if (!WifiConfig::loadCredentials(ssid, password)) {
@@ -114,12 +114,12 @@ namespace WifiManager {
   // ---------------------------------------------------------------------
 
   // Devuelve true si el ESP32 está conectado al router principal.
-  inline bool isConnected() {
+  bool isConnected() {
     return WiFi.status() == WL_CONNECTED;
   }
 
   // Guarda las credenciales e inicia la conexión al router.
-  inline WifiConnectResult connectTo(
+  WifiConnectResult connectTo(
     const String& ssid,
     const String& password
   ) {
@@ -144,7 +144,7 @@ namespace WifiManager {
   }
 
   // Desconecta el router y elimina las credenciales almacenadas.
-  inline void disconnect() {
+  void disconnect() {
     Serial.println("[WIFI] Desconectando router...");
 
     // Desactiva NAT antes de desconectar.
@@ -163,7 +163,7 @@ namespace WifiManager {
   }
 
   // Configura e inicia el Access Point y la conexión STA.
-  inline void init() {
+  void init() {
 
     // Registra el controlador de eventos WiFi.
     WiFi.onEvent(handleWiFiEvent);
@@ -206,7 +206,7 @@ namespace WifiManager {
   }
 
   // Supervisa periódicamente el estado de la red WiFi y NAT.
-  inline void monitor() {
+  void monitor() {
 
     // Controla el intervalo de comprobación.
     const unsigned long now = millis();

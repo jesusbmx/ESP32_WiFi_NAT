@@ -16,15 +16,15 @@
 namespace WifiNAT {
 
   // Estado actual de NAT.
-  inline bool natEnabled = false;
+  bool natEnabled = false;
 
   // Obtiene la interfaz de red del Access Point.
-  inline esp_netif_t* getAPInterface() {
+  esp_netif_t* getAPInterface() {
     return esp_netif_get_handle_from_ifkey("WIFI_AP_DEF");
   }
 
   // Muestra errores devueltos por ESP-IDF.
-  inline void logEspError(const char* message, esp_err_t error) {
+  void logEspError(const char* message, esp_err_t error) {
     Serial.print(message);
     Serial.println(esp_err_to_name(error));
   }
@@ -34,13 +34,13 @@ namespace WifiNAT {
   // ---------------------------------------------------------------------
 
   // Devuelve true si NAT se habilitó correctamente.
-  inline bool isEnabled() {
+  bool isEnabled() {
     return natEnabled;
   }
 
   // Habilita NAT para compartir la conexión del router
   // con los dispositivos conectados al Access Point.
-  inline void enable() {
+  void enable() {
 
     // Evita habilitar NAT más de una vez o sin conexión STA.
     if (natEnabled || WiFi.status() != WL_CONNECTED) return;
@@ -76,7 +76,7 @@ namespace WifiNAT {
   }
 
   // Desactiva NAT para detener el uso compartido de Internet.
-  inline void disable() {
+  void disable() {
 
     // Evita desactivar NAT si ya está inactivo.
     if (!natEnabled) return;

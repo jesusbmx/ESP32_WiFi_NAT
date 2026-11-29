@@ -30,17 +30,17 @@ struct WifiScanNetwork {
 namespace WifiScan {
 
   // Estado actual del escaneo.
-  inline WifiScanStatus scanStatus = WifiScanStatus::IDLE;
+  WifiScanStatus scanStatus = WifiScanStatus::IDLE;
 
   // Cantidad de redes encontradas.
-  inline int networkCount = 0;
+  int networkCount = 0;
 
   // ---------------------------------------------------------------------
   // Escaneo WiFi
   // ---------------------------------------------------------------------
 
   // Inicia un nuevo escaneo asíncrono.
-  inline bool startScan() {
+  bool startScan() {
 
     // Evita iniciar otro escaneo mientras uno está en ejecución.
     if (WiFi.scanComplete() == WIFI_SCAN_RUNNING) {
@@ -66,7 +66,7 @@ namespace WifiScan {
   }
 
   // Consulta el estado actual del escaneo.
-  inline WifiScanStatus getStatus() {
+  WifiScanStatus getStatus() {
 
     // No consulta WiFi.scanComplete() si todavía no se ha iniciado
     // ningún escaneo desde este módulo.
@@ -91,7 +91,7 @@ namespace WifiScan {
   }
 
   // Devuelve la cantidad de redes encontradas.
-  inline int getNetworkCount() {
+  int getNetworkCount() {
 
     if (getStatus() != WifiScanStatus::COMPLETE) {
       return 0;
@@ -101,7 +101,7 @@ namespace WifiScan {
   }
 
   // Obtiene la información de una red por su índice.
-  inline bool getNetwork(int index, WifiScanNetwork& network) {
+  bool getNetwork(int index, WifiScanNetwork& network) {
 
     if (getStatus() != WifiScanStatus::COMPLETE) {
       return false;
@@ -120,7 +120,7 @@ namespace WifiScan {
   }
 
   // Elimina los resultados del último escaneo.
-  inline void clearScan() {
+  void clearScan() {
 
     WiFi.scanDelete();
 

@@ -10,13 +10,13 @@
 #include "Config.h"
 
 namespace WifiConfig {
-  inline Preferences preferences;
+  Preferences preferences;
 
   constexpr char NAMESPACE[] = "wifi-config";
   constexpr char SSID_KEY[] = "ssid";
   constexpr char PASSWORD_KEY[] = "password";
 
-  inline bool loadCredentials(String& ssid, String& password) {
+  bool loadCredentials(String& ssid, String& password) {
     preferences.begin(NAMESPACE, true);
 
     ssid = preferences.getString(SSID_KEY, "");
@@ -27,7 +27,7 @@ namespace WifiConfig {
     return !ssid.isEmpty();
   }
 
-  inline bool saveCredentials(const String& ssid, const String& password) {
+  bool saveCredentials(const String& ssid, const String& password) {
     preferences.begin(NAMESPACE, false);
 
     const bool saved =
@@ -39,7 +39,7 @@ namespace WifiConfig {
     return saved;
   }
 
-  inline void clearCredentials() {
+  void clearCredentials() {
     preferences.begin(NAMESPACE, false);
 
     preferences.remove(SSID_KEY);
@@ -49,7 +49,7 @@ namespace WifiConfig {
   }
 
   // Una red abierta no usa contraseña; si la tiene, debe tener una longitud válida.
-  inline bool isValidPassword(const String& password) {
+  bool isValidPassword(const String& password) {
     return password.isEmpty() ||
             (password.length() >= WIFI_PASSWORD_MIN_LENGTH &&
             password.length() <= WIFI_PASSWORD_MAX_LENGTH);
