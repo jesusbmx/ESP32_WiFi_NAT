@@ -94,6 +94,23 @@ namespace WifiManager {
     }
   }
 
+  // ---------------------------------------------------------------------
+  // Conectividad WiFi
+  // ---------------------------------------------------------------------
+
+  // Devuelve true si el ESP32 está conectado al router principal.
+  bool isConnected() {
+    return WiFi.status() == WL_CONNECTED;
+  }
+
+  void startConnection(const String& ssid, const String& password) {
+    Serial.printf("[WIFI] conectando: SSID: %s\n", ssid.c_str());
+    // Habilita la reconexión automática si se pierde el enlace.
+    WiFi.setAutoReconnect(true);
+    WiFi.disconnect(false, false);
+    WiFi.begin(ssid.c_str(), password.c_str());
+  }
+
   // Intenta conectar a una red WiFi usando las credenciales guardadas.
   void connectStored() {
     String ssid, password;
@@ -103,19 +120,8 @@ namespace WifiManager {
       return;
     }
 
-    Serial.print("Credenciales WiFi encontradas. Conectando a: ");
-    Serial.println(ssid);
-
-    WiFi.begin(ssid.c_str(), password.c_str());
-  }
-
-  // ---------------------------------------------------------------------
-  // Conectividad WiFi
-  // ---------------------------------------------------------------------
-
-  // Devuelve true si el ESP32 está conectado al router principal.
-  bool isConnected() {
-    return WiFi.status() == WL_CONNECTED;
+    Serial.print("Credenciales WiFi encontradas.");
+    startConnection(ssid, password);
   }
 
   // Guarda las credenciales e inicia la conexión al router.
@@ -131,15 +137,7 @@ namespace WifiManager {
       return WifiConnectResult::SaveFailed;
     }
 
-    // Habilita la reconexión automática si se pierde el enlace.
-    WiFi.setAutoReconnect(true);
-
-    WiFi.disconnect(false, false);
-    WiFi.begin(ssid.c_str(), password.c_str());
-
-    Serial.printf("[WIFI] Nueva conexión solicitada: SSID: %s\n",
-                  ssid.c_str());
-
+    startConnection(ssid, password);
     return WifiConnectResult::Started;
   }
 
