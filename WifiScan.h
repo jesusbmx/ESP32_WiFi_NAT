@@ -1,5 +1,3 @@
-#pragma once
-
 /*
  * WifiScan.cpp
  * Implementación del escaneo de redes WiFi.
@@ -7,6 +5,8 @@
  * Gestiona el escaneo asíncrono, los resultados
  * encontrados y el estado actual del escaneo.
  */
+#pragma once
+
 #include <Arduino.h>
 #include <WiFi.h>
 

@@ -1,8 +1,9 @@
-#pragma once
 /*
  * WifiConfig.h
  * Almacenamiento persistente de credenciales WiFi mediante NVS.
  */
+#pragma once
+
 #include <Arduino.h>
 #include <Preferences.h>
 

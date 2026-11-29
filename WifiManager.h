@@ -1,4 +1,3 @@
-#pragma once
 /*
  * WifiManager.h
  * Administración de conectividad WiFi.
@@ -6,6 +5,8 @@
  * Gestiona el Access Point, la conexión al router,
  * los eventos WiFi y la supervisión de red.
  */
+#pragma once
+
 #include <Arduino.h>
 #include <WiFi.h>
 

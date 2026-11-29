@@ -1,4 +1,3 @@
-#pragma once
 /*
  * HttpServer.h
  * Servidor HTTP y API REST.
@@ -12,12 +11,11 @@
  *   POST /api/wifi/connect    -> conecta al router indicado.
  *   POST /api/wifi/disconnect -> desconecta y olvida el router.
  */
+#pragma once
 
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <WebServer.h>
-
-#include "Config.h"
 
 #include "WifiManager.h"
 #include "WifiNAT.h"

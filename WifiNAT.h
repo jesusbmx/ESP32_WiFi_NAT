@@ -1,5 +1,3 @@
-#pragma once
-
 /*
  * WifiNAT.h
  * Implementación de NAT / NAPT.
@@ -7,6 +5,7 @@
  * Configura la interfaz STA como salida a Internet
  * y habilita NAPT en la interfaz del Access Point.
  */
+#pragma once
 
 #include <Arduino.h>
 #include <WiFi.h>
