@@ -19,16 +19,16 @@ void setup() {
   Serial.println("================================");
 
   // Inicializa WiFi AP + STA.
-  initWifiManager();
+  WifiManager::init();
 
   // Inicia el servidor HTTP.
-  startHttpServer();
+  HttpServer::start();
 }
 
 void loop() {
   // Atiende las peticiones del navegador.
-  handleHttpServer();
+  HttpServer::handleClient();
 
   // Supervisa periódicamente el estado de la red WiFi.
-  monitorWifi();
+  WifiManager::monitor();
 }

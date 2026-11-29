@@ -12,7 +12,7 @@
 
 // Red inalámbrica que publicará el ESP32 (modo AP).
 static const char* const AP_SSID = "InternetDelBienestar";
-static const char* const AP_PASSWORD = "";
+static const char* const AP_PASSWORD = "12345678";
 
 // Parámetros del Access Point.
 static constexpr uint8_t AP_CHANNEL = 6;
